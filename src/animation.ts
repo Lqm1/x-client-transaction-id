@@ -27,7 +27,7 @@ export interface KeyByteIndices {
 /**
  * Computes the animation key for a verification key.
  * @param keyBytes Decoded verification key
- * @param indices Key byte indices from the ondemand.s chunk
+ * @param indices Key byte indices from the x-web signer module
  * @param frameRows Frame rows of the animation the key selects
  * @throws {AnimationFrameDataError} If the selected frame row is missing.
  */

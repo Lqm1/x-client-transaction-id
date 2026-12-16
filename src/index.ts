@@ -27,16 +27,10 @@ export {
   ClientTransactionError,
   ClientTransactionInitializationError,
   ClientTransactionNotInitializedError,
-  HandleXMigrationError,
-  IndicesNotInitializedError,
   InterpolationInputError,
   KeyByteIndicesExtractionError,
-  OnDemandFileFetchError,
-  OnDemandFileUrlResolutionError,
   SiteVerificationKeyNotFoundError,
   XHomePageFetchError,
-  XMigrationFormError,
-  XMigrationRedirectionError,
 } from "./errors.ts";
 export {
   convertRotationToMatrix,
@@ -48,7 +42,6 @@ export {
 export {
   activateGuestToken,
   fetchXDocument,
-  handleXMigration,
 } from "./x-api.ts";
 export { ClientTransaction };
 export default ClientTransaction;

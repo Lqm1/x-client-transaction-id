@@ -4,9 +4,7 @@
 import { parseHTML } from "linkedom";
 import { XHomePageFetchError } from "./errors.ts";
 
-// The logged-out /home route redirects to x-web, which does not expose the
-// responsive-web runtime used to locate ondemand.s.
-const APP_SHELL_URL = "https://x.com/i/jf/";
+const APP_SHELL_URL = "https://x.com/";
 const GUEST_ACTIVATE_URL = "https://api.x.com/1.1/guest/activate.json";
 
 /** Bearer token of X's web client, accepted for logged-out API requests. */
@@ -35,12 +33,12 @@ const NAVIGATION_HEADERS: Record<string, string> = {
 };
 
 /**
- * Fetches X's responsive web app shell and returns the HTML document.
+ * Fetches X's x-web app shell and returns the HTML document.
  *
- * The `/i/jf/` route serves the responsive-web runtime and verification key
- * required for transaction ID generation without a logged-in session.
+ * The public root page supplies the x-web entry module, verification key,
+ * and animation markup without a logged-in session.
  *
- * @returns The parsed document of X's responsive web app
+ * @returns The parsed document of X's x-web app
  * @throws {XHomePageFetchError} If the request to X's app shell fails.
  */
 export async function fetchXDocument(): Promise<Document> {
@@ -49,20 +47,6 @@ export async function fetchXDocument(): Promise<Document> {
     throw new XHomePageFetchError(response.status, response.statusText);
   }
   return parseHTML(await response.text()).document;
-}
-
-/**
- * Fetches X's responsive web app shell and returns the HTML document.
- *
- * @deprecated X no longer performs a domain migration step. Use {@link fetchXDocument}
- *             instead. This function is kept only for backward compatibility and
- *             simply delegates to {@link fetchXDocument}.
- *
- * @returns The parsed document of X's responsive web app
- * @throws {XHomePageFetchError} If the request to X's app shell fails.
- */
-export function handleXMigration(): Promise<Document> {
-  return fetchXDocument();
 }
 
 /**

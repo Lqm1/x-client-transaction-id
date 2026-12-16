@@ -14,12 +14,12 @@ import { decodeBase64 } from "../src/base64.ts";
 import { AnimationFrameDataError } from "../src/errors.ts";
 import { getAnimationFrameRows } from "../src/home-page.ts";
 import {
-  LIVE_PAGE_ANIMATION_KEY,
-  LIVE_PAGE_KEY,
-  loadLivePage,
+  ANIMATION_SAMPLE_EXPECTED_KEY,
+  ANIMATION_SAMPLE_KEY,
+  loadAnimationPage,
 } from "./fixture.ts";
 
-// The indices the captured ondemand.s chunk carries
+// Indices for the captured numerical regression sample
 const INDICES = { rowIndex: 14, keyBytesIndices: [20, 19, 30] };
 
 // A 48-byte verification key whose animation drives a colour channel
@@ -28,19 +28,21 @@ const INDICES = { rowIndex: 14, keyBytesIndices: [20, 19, 30] };
 const OVERFLOW_KEY =
   "82gCFB4o3UqR2UZV7LutHF1un2u45+FysCFgrRgyrep9mS9XJH14V2PvG0loA+Dr";
 // The animation key Chromium computes for OVERFLOW_KEY when running
-// X's own ondemand script on the captured page. Without the colour
+// X's browser animation on the captured page. Without the colour
 // clamp the key starts with "125e60" instead of "ffe600".
 const OVERFLOW_ANIMATION_KEY =
   "ffe600a8f5c28f5c28f80c28f5c28f5c290c28f5c28f5c290a8f5c28f5c28f800";
 
 async function animationKeyFor(key: string): Promise<string> {
   const keyBytes = Array.from(decodeBase64(key));
-  const frameRows = getAnimationFrameRows(await loadLivePage(), keyBytes);
+  const frameRows = getAnimationFrameRows(await loadAnimationPage(), keyBytes);
   return getAnimationKey(keyBytes, INDICES, frameRows);
 }
 
 test("animation key of the captured page matches the reference", async () => {
-  expect(await animationKeyFor(LIVE_PAGE_KEY)).toBe(LIVE_PAGE_ANIMATION_KEY);
+  expect(await animationKeyFor(ANIMATION_SAMPLE_KEY)).toBe(
+    ANIMATION_SAMPLE_EXPECTED_KEY,
+  );
 });
 
 test("animation key clamps colour channels to 0..255 like the browser", async () => {

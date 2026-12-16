@@ -8,7 +8,11 @@
  * effect, Chrome shows errors too.
  */
 import { expect, test } from "bun:test";
-import { ClientTransaction, fetchXDocument } from "../src/index.ts";
+import {
+  activateGuestToken,
+  ClientTransaction,
+  fetchXDocument,
+} from "../src/index.ts";
 import { BEARER_TOKEN } from "../src/x-api.ts";
 
 const TOTAL_REQUESTS = 5;
@@ -51,11 +55,9 @@ test(
     for (let i = 1; i <= TOTAL_REQUESTS; i++) {
       // Every request starts from a fresh document and guest token
       const document = await fetchXDocument();
-      const guestToken =
-        document.documentElement.outerHTML.match(/gt=([0-9]+);/)?.[1];
+      const guestToken = await activateGuestToken();
       if (!guestToken) {
-        console.error(`Request ${i}: no guest token in the document`);
-        continue;
+        throw new Error(`Request ${i}: guest token activation failed`);
       }
 
       const transaction = await ClientTransaction.create(document);

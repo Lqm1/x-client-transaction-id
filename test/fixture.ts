@@ -1,26 +1,54 @@
+import { spyOn } from "bun:test";
 import { parseHTML } from "linkedom";
 
 /** Verification key in the captured page */
-export const LIVE_PAGE_KEY =
+export const ANIMATION_SAMPLE_KEY =
   "DBvIZ0xwwkWXaB3H5ryhjd/137RFDskbsDZvRr6cG0uCWYCdxhOvMwV86MRGVP5m";
-/** Animation key of the captured page, as computed before the move to Bun */
-export const LIVE_PAGE_ANIMATION_KEY =
+/** Animation key of the captured numerical regression sample */
+export const ANIMATION_SAMPLE_EXPECTED_KEY =
   "5eaf6b100ccccccccccccd00ccccccccccccd100";
-/** URL of the ondemand.s chunk the captured page's runtime references */
-export const LIVE_PAGE_ON_DEMAND_URL =
-  "https://abs.twimg.com/responsive-web/client-web/ondemand.s.6f4d46a32a10fdcca.js";
-/** The key byte index expressions the captured ondemand.s chunk carries */
-export const LIVE_PAGE_ON_DEMAND_SOURCE =
-  "(t[14], 16)(t[20], 16)(t[19], 16)(t[30], 16)";
+/** Public x-web entry and the module imports used in isolated tests. */
+export const X_WEB_ENTRY_URL =
+  "https://abs.twimg.com/x-web/x-web/entry-client-logged-out-test.js";
+export const X_WEB_STARTUP_URL =
+  "https://abs.twimg.com/x-web/x-web/assets/startup-dynamic-test.js";
+export const X_WEB_SIGNER_URL =
+  "https://abs.twimg.com/x-web/x-web/assets/current-signer.js";
+export const X_WEB_SIGNER_SOURCE = "(t[8],16)(t[41],16)(t[27],16)(t[6],16)";
+
+export function mockXWebFetch(signerSource = X_WEB_SIGNER_SOURCE) {
+  return spyOn(globalThis, "fetch")
+    .mockRejectedValue(new Error("Unexpected module request"))
+    .mockResolvedValueOnce(
+      new Response('import {x} from "./assets/startup-dynamic-test.js";'),
+    )
+    .mockResolvedValueOnce(
+      new Response(
+        'function load(){return import("./current-signer.js").then(e=>e.default())}',
+      ),
+    )
+    .mockResolvedValueOnce(new Response(signerSource));
+}
+
+export async function loadXWebPage(): Promise<Document> {
+  const html = await Bun.file(
+    new URL("./fixtures/x-web-page.html", import.meta.url),
+  ).text();
+  const document = createDocument(html);
+  const script = document.createElement("script");
+  script.src = X_WEB_ENTRY_URL;
+  document.head.appendChild(script);
+  return document;
+}
 
 export function createDocument(html: string): Document {
   return parseHTML(html).window.document;
 }
 
-/** Loads the captured X app shell, trimmed to what the library reads. */
-export async function loadLivePage(): Promise<Document> {
+/** Loads animation data for the numerical regression tests. */
+export async function loadAnimationPage(): Promise<Document> {
   const html = await Bun.file(
-    new URL("./fixtures/live_page.html", import.meta.url),
+    new URL("./fixtures/animation-page.html", import.meta.url),
   ).text();
   return createDocument(html);
 }

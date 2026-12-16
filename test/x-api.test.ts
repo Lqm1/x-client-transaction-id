@@ -9,14 +9,14 @@ afterEach(() => {
   mock.restore();
 });
 
-test("fetchXDocument fetches the responsive web app document", async () => {
+test("fetchXDocument fetches the x-web app document", async () => {
   const fetchSpy = spyOn(globalThis, "fetch").mockResolvedValue(
     new Response("<html><body><main>ok</main></body></html>"),
   );
 
   const document = await fetchXDocument();
 
-  expect(fetchSpy.mock.calls[0]?.[0]).toBe("https://x.com/i/jf/");
+  expect(fetchSpy.mock.calls[0]?.[0]).toBe("https://x.com/");
   expect(document.querySelector("main")?.textContent).toBe("ok");
 });
 

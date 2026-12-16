@@ -33,7 +33,7 @@ export class ClientTransaction {
    * Creates a new ClientTransaction instance. Call {@link initialize}
    * before generating transaction IDs, or use
    * {@link ClientTransaction.create} to do both.
-   * @param homePageDocument DOM Document object from X's responsive web app
+   * @param homePageDocument DOM Document object from X's x-web app
    */
   constructor(homePageDocument: Document) {
     this.homePageDocument = homePageDocument;
@@ -41,7 +41,7 @@ export class ClientTransaction {
 
   /**
    * Static factory method that creates and initializes a ClientTransaction instance
-   * @param homePageDocument DOM Document object from X's responsive web app
+   * @param homePageDocument DOM Document object from X's x-web app
    * @returns Initialized ClientTransaction instance
    */
   static async create(homePageDocument: Document): Promise<ClientTransaction> {
@@ -52,9 +52,9 @@ export class ClientTransaction {
 
   /**
    * Reads the verification key and animation from the document, fetching
-   * the ondemand chunk they depend on. Does nothing once it has succeeded.
+   * the signer module they depend on. Does nothing once it has succeeded.
    * @throws {ClientTransactionInitializationError} If the document or the
-   *         ondemand chunk lacks the expected data.
+   *         signer module lacks the expected data.
    */
   async initialize(): Promise<void> {
     if (this.keys) {
@@ -74,8 +74,6 @@ export class ClientTransaction {
    * Generates a transaction ID for X API requests
    * @param method HTTP method (GET, POST, etc.)
    * @param path API endpoint path
-   * @param _response Unused; the document passed to the constructor is
-   *                  always used. Kept for backward compatibility.
    * @param key Base64 verification key to use instead of the document's
    * @param animationKey Animation key to use instead of the document's
    * @param timeNow Seconds since 2023-05-01T07:00:00Z (defaults to now)
@@ -86,7 +84,6 @@ export class ClientTransaction {
   async generateTransactionId(
     method: string,
     path: string,
-    _response?: Document,
     key?: string,
     animationKey?: string,
     timeNow?: number,
