@@ -54,7 +54,7 @@ import { ClientTransaction } from "jsr:@lami/x-client-transaction-id";
 ```ts
 import { ClientTransaction, fetchXDocument } from "x-client-transaction-id";
 
-// XのレスポンシブWebアプリのHTMLドキュメントを取得（ユーティリティ関数を使用）
+// Xのx-webアプリのHTMLドキュメントを取得（ユーティリティ関数を使用）
 const document = await fetchXDocument();
 
 // ClientTransactionのインスタンスを作成と初期化
@@ -88,8 +88,8 @@ const apiResponse = await fetch(
 ```ts
 import { ClientTransaction } from "x-client-transaction-id";
 
-// XのレスポンシブWebアプリのHTMLドキュメントを取得
-const response = await fetch("https://x.com/i/jf/");
+// Xのx-webアプリのHTMLドキュメントを取得
+const response = await fetch("https://x.com/");
 const html = await response.text();
 const parser = new DOMParser();
 const document = parser.parseFromString(html, "text/html");
@@ -110,9 +110,7 @@ const transactionId = await transaction.generateTransactionId(
 - `ClientTransaction`: X
   APIリクエスト用のトランザクションIDを生成するメインクラス
 - `fetchXDocument`:
-  XのレスポンシブWebアプリのDOMドキュメントを取得するユーティリティ関数
-- `handleXMigration` *（非推奨）*:
-  `fetchXDocument` のエイリアスで、後方互換性のために残されています
+  Xのx-webアプリのDOMドキュメントを取得するユーティリティ関数
 - `Cubic`: アニメーションキー生成のための3次補間計算を行うクラス
 - `interpolate`/`interpolateNum`: 値の補間を行うユーティリティ関数
 - `convertRotationToMatrix`: 回転値を行列に変換する関数
@@ -131,7 +129,7 @@ Xのクライアントトランザクションを処理するメインクラス�
 constructor(homePageDocument: Document)
 ```
 
-- `homePageDocument`: XのレスポンシブWebアプリのDOMドキュメント
+- `homePageDocument`: Xのx-webアプリのDOMドキュメント
 
 #### メソッド
 
@@ -139,7 +137,7 @@ constructor(homePageDocument: Document)
   インスタンスを初期化します（コンストラクタ後に必ず呼び出す必要があります）
 - `static async create(homePageDocument: Document): Promise<ClientTransaction>`:
   初期化済みのインスタンスを作成する静的ファクトリメソッド
-- `async generateTransactionId(method: string, path: string, ...): Promise<string>`:
+- `async generateTransactionId(method: string, path: string, key?: string, animationKey?: string, timeNow?: number): Promise<string>`:
   指定されたHTTPメソッドとAPIパスに対するトランザクションIDを生成
 
 ### `fetchXDocument`
@@ -148,10 +146,7 @@ constructor(homePageDocument: Document)
 async function fetchXDocument(): Promise<Document>;
 ```
 
-XのレスポンシブWebアプリを取得し、DOMパースしたDocumentオブジェクトを返します。ClientTransactionの初期化に必要なドキュメントを簡単に取得できます。
-
-> [!NOTE]
-> `handleXMigration` は `fetchXDocument` の非推奨エイリアスであり、後方互換性のためだけに残されています。新規コードでは `fetchXDocument` を使用してください。
+Xのx-webアプリを取得し、DOMパースしたDocumentオブジェクトを返します。ClientTransactionの初期化に必要なドキュメントを簡単に取得できます。
 
 ## 開発
 
