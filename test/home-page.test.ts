@@ -5,7 +5,12 @@ import {
   getAnimationFrameRows,
   getVerificationKey,
 } from "../src/home-page.ts";
-import { createDocument, loadXWebPage, mockXWebFetch } from "./fixture.ts";
+import {
+  createDocument,
+  loadXWebPage,
+  mockXWebFetch,
+  X_WEB_SIGNER_URL,
+} from "./fixture.ts";
 
 afterEach(() => mock.restore());
 
@@ -17,17 +22,17 @@ test("getVerificationKey reads the x-web verification meta tag", async () => {
 });
 
 test("fetchKeyByteIndices separates the row index from frame time indices", async () => {
-  mockXWebFetch();
-  expect(await fetchKeyByteIndices(await loadXWebPage())).toEqual({
+  await mockXWebFetch();
+  expect(await fetchKeyByteIndices(await loadXWebPage(), 48)).toEqual({
     rowIndex: 8,
     keyBytesIndices: [41, 27, 6],
   });
 });
 
-test("fetchKeyByteIndices throws when the signer has no indices", async () => {
-  mockXWebFetch("nothing here");
+test("fetchKeyByteIndices throws when no module holds the indices", async () => {
+  await mockXWebFetch({ [X_WEB_SIGNER_URL]: "nothing here" });
   await expect(
-    fetchKeyByteIndices(await loadXWebPage()),
+    fetchKeyByteIndices(await loadXWebPage(), 48),
   ).rejects.toBeInstanceOf(KeyByteIndicesExtractionError);
 });
 

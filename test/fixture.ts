@@ -7,34 +7,57 @@ export const ANIMATION_SAMPLE_KEY =
 /** Animation key of the captured numerical regression sample */
 export const ANIMATION_SAMPLE_EXPECTED_KEY =
   "5eaf6b100ccccccccccccd00ccccccccccccd100";
-/** Public x-web entry and the module imports used in isolated tests. */
+/**
+ * The x-web module graph of the isolated tests. The entry, startup and
+ * signer fixtures are excerpts of X's public bundles, captured on
+ * 2026-12-17, so the URLs carry the content hashes of that deployment.
+ */
 export const X_WEB_ENTRY_URL =
-  "https://abs.twimg.com/x-web/x-web/entry-client-logged-out-test.js";
+  "https://abs.twimg.com/x-web/x-web/entry-client-logged-out-c184da864e33e.js";
 export const X_WEB_STARTUP_URL =
-  "https://abs.twimg.com/x-web/x-web/assets/startup-dynamic-test.js";
+  "https://abs.twimg.com/x-web/x-web/assets/startup-dynamic-cb751966142e2.js";
 export const X_WEB_SIGNER_URL =
-  "https://abs.twimg.com/x-web/x-web/assets/current-signer.js";
+  "https://abs.twimg.com/x-web/x-web/assets/cbb5f2c2c15bf.js";
+/** Modules the startup excerpt also imports near the header middleware */
+export const X_WEB_NEIGHBOR_URLS = [
+  "https://abs.twimg.com/x-web/x-web/assets/c6caf6ffca101.js",
+  "https://abs.twimg.com/x-web/x-web/assets/c75cdd1887691.js",
+];
+/** Signer indices matching the IDs recorded from the browser */
 export const X_WEB_SIGNER_SOURCE = "(t[8],16)(t[41],16)(t[27],16)(t[6],16)";
 
-export function mockXWebFetch(signerSource = X_WEB_SIGNER_SOURCE) {
-  return spyOn(globalThis, "fetch")
-    .mockRejectedValue(new Error("Unexpected module request"))
-    .mockResolvedValueOnce(
-      new Response('import {x} from "./assets/startup-dynamic-test.js";'),
-    )
-    .mockResolvedValueOnce(
-      new Response(
-        'function load(){return import("./current-signer.js").then(e=>e.default())}',
-      ),
-    )
-    .mockResolvedValueOnce(new Response(signerSource));
+export function readFixture(name: string): Promise<string> {
+  return Bun.file(new URL(`./fixtures/${name}`, import.meta.url)).text();
+}
+
+/**
+ * Serves the x-web module graph from the fixtures.
+ * @param overrides Sources or responses that replace a module, by URL
+ */
+export async function mockXWebFetch(
+  overrides: Record<string, string | (() => Response)> = {},
+) {
+  const modules: Record<string, string | (() => Response)> = {
+    [X_WEB_ENTRY_URL]: await readFixture("x-web-entry.js"),
+    [X_WEB_STARTUP_URL]: await readFixture("x-web-startup-dynamic.js"),
+    [X_WEB_SIGNER_URL]: X_WEB_SIGNER_SOURCE,
+    ...Object.fromEntries(X_WEB_NEIGHBOR_URLS.map((url) => [url, "export{};"])),
+    ...overrides,
+  };
+  return spyOn(globalThis, "fetch").mockImplementation((async (
+    input: string | URL | Request,
+  ) => {
+    const module =
+      modules[String(input instanceof Request ? input.url : input)];
+    if (module === undefined) {
+      throw new Error(`Unexpected module request: ${String(input)}`);
+    }
+    return typeof module === "string" ? new Response(module) : module();
+  }) as typeof fetch);
 }
 
 export async function loadXWebPage(): Promise<Document> {
-  const html = await Bun.file(
-    new URL("./fixtures/x-web-page.html", import.meta.url),
-  ).text();
-  const document = createDocument(html);
+  const document = createDocument(await readFixture("x-web-page.html"));
   const script = document.createElement("script");
   script.src = X_WEB_ENTRY_URL;
   document.head.appendChild(script);
@@ -47,8 +70,5 @@ export function createDocument(html: string): Document {
 
 /** Loads animation data for the numerical regression tests. */
 export async function loadAnimationPage(): Promise<Document> {
-  const html = await Bun.file(
-    new URL("./fixtures/animation-page.html", import.meta.url),
-  ).text();
-  return createDocument(html);
+  return createDocument(await readFixture("animation-page.html"));
 }

@@ -62,7 +62,7 @@ export class ClientTransaction {
     }
     const document = this.homePageDocument;
     const keyBytes = Array.from(decodeBase64(getVerificationKey(document)));
-    const indices = await fetchKeyByteIndices(document);
+    const indices = await fetchKeyByteIndices(document, keyBytes.length);
     const frameRows = getAnimationFrameRows(document, keyBytes);
     this.keys = {
       keyBytes,

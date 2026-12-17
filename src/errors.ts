@@ -44,10 +44,15 @@ export class ClientTransactionInitializationError extends ClientTransactionError
 
 /** Error thrown when key byte indices cannot be extracted from the web signer module. */
 export class KeyByteIndicesExtractionError extends ClientTransactionInitializationError {
-  constructor() {
-    super("Unable to extract key byte indices from the X web signer module.", {
-      code: "KEY_BYTE_INDICES_EXTRACTION_ERROR",
-    });
+  /**
+   * Creates a new KeyByteIndicesExtractionError.
+   * @param detail What the search for the signer module found
+   */
+  constructor(detail?: string) {
+    super(
+      `Unable to extract key byte indices from the X web signer module.${detail ? ` ${detail}` : ""}`,
+      { code: "KEY_BYTE_INDICES_EXTRACTION_ERROR" },
+    );
   }
 }
 

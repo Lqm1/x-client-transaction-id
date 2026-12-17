@@ -19,7 +19,7 @@ afterEach(() => {
 });
 
 test("generateTransactionId uses the key and animation key it is given", async () => {
-  mockXWebFetch();
+  await mockXWebFetch();
   // A zero random byte leaves the other bytes unmasked
   spyOn(Math, "random").mockReturnValue(0);
   const transaction = await ClientTransaction.create(await loadXWebPage());
@@ -38,12 +38,14 @@ test("generateTransactionId uses the key and animation key it is given", async (
 });
 
 test("initialize runs once", async () => {
-  const fetchSpy = mockXWebFetch();
+  const fetchSpy = await mockXWebFetch();
   const transaction = new ClientTransaction(await loadXWebPage());
 
   await transaction.initialize();
+  const requests = fetchSpy.mock.calls.length;
+  expect(requests).toBeGreaterThan(0);
   await transaction.initialize();
-  expect(fetchSpy).toHaveBeenCalledTimes(3);
+  expect(fetchSpy).toHaveBeenCalledTimes(requests);
 });
 
 test("generateTransactionId requires initialization", async () => {
