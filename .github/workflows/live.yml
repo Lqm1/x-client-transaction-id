@@ -1,0 +1,22 @@
+name: Live
+
+on:
+  schedule:
+    # Daily at 03:17 UTC, off the hour to avoid the scheduler's peak load
+    - cron: "17 3 * * *"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  live:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+      - uses: oven-sh/setup-bun@v2
+        with:
+          bun-version-file: package.json
+      - run: bun install --frozen-lockfile
+      # Fails once X stops accepting the generated transaction IDs
+      - run: bun run test:live

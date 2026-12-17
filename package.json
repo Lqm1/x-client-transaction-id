@@ -40,6 +40,7 @@
     "lint": "biome check",
     "prepack": "bun run build",
     "test": "bun test",
+    "test:live": "bun test test/live.test.ts",
     "test:unit": "bun test --path-ignore-patterns='**/live.test.ts'",
     "typecheck": "bun check",
     "version": "bun scripts/sync-jsr-version.ts && git add jsr.json"
