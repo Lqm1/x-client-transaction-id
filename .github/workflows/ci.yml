@@ -21,7 +21,7 @@ jobs:
       - run: bun run lint
       # Reports type errors as annotations on the pull request diff
       - run: bun check
-      # The live X API test runs before npm releases only
+      # The live X API test runs daily in live.yml and before npm releases
       - run: bun run test:unit
       # Packs the npm tarball (prepack builds it) and checks its types
       - run: bun run check:package
