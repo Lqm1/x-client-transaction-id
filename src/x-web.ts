@@ -12,20 +12,13 @@ const SIGNER_FACTORY_REGEX =
 /** Header the middleware sets; minification cannot rename it */
 const HEADER_NAME = "x-client-transaction-id";
 
-function resolutionError(
-  message: string,
-): ClientTransactionInitializationError {
-  return new ClientTransactionInitializationError(message, {
-    code: "X_WEB_MODULE_RESOLUTION_ERROR",
-  });
-}
-
 export function getXWebEntryUrl(document: Document): string {
   // The logged-out page injects its module script from an inline loader.
   const url = document.documentElement.outerHTML.match(ENTRY_URL_REGEX)?.[0];
   if (!url) {
-    throw resolutionError(
+    throw new ClientTransactionInitializationError(
       "Unable to locate the X web entry module in the document.",
+      { code: "X_WEB_MODULE_RESOLUTION_ERROR" },
     );
   }
   return url;
@@ -46,8 +39,9 @@ export async function fetchXWebSignerSource(entryUrl: string): Promise<string> {
   const entry = await fetchSource(entryUrl);
   const startupPath = entry.match(STARTUP_PATH_REGEX)?.[1];
   if (!startupPath) {
-    throw resolutionError(
+    throw new ClientTransactionInitializationError(
       "Unable to locate the X web startup module in the entry module.",
+      { code: "X_WEB_MODULE_RESOLUTION_ERROR" },
     );
   }
   const startupUrl = new URL(startupPath, entryUrl).href;
@@ -60,8 +54,9 @@ export async function fetchXWebSignerSource(entryUrl: string): Promise<string> {
     (a, b) => Math.abs(a.index - header) - Math.abs(b.index - header),
   )[0];
   if (!signer || header === -1) {
-    throw resolutionError(
+    throw new ClientTransactionInitializationError(
       "Unable to locate the X web signer factory in the startup module.",
+      { code: "X_WEB_MODULE_RESOLUTION_ERROR" },
     );
   }
   return fetchSource(new URL(signer[1], startupUrl).href);
