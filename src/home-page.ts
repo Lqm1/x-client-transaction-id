@@ -2,8 +2,16 @@
  * Reading transaction inputs from X's x-web document and signer module.
  */
 import type { KeyByteIndices } from "./animation.ts";
-import { SiteVerificationKeyNotFoundError } from "./errors.ts";
-import { fetchXWebKeyByteIndices, getXWebEntryUrl } from "./x-web.ts";
+import {
+  KeyByteIndicesExtractionError,
+  SiteVerificationKeyNotFoundError,
+} from "./errors.ts";
+import { fetchXWebSignerSource, getXWebEntryUrl } from "./x-web.ts";
+
+// Each index appears as a `byte % 16` operand, such as `(e[34],16)`
+const KEY_BYTE_INDEX_REGEX = /\([\w$]+\[(\d{1,2})\],\s*16\)/g;
+/** One index selects the frame row and three set the frame time */
+const KEY_BYTE_INDEX_COUNT = 4;
 
 /**
  * Reads the base64 verification key from the twitter-site-verification
@@ -22,15 +30,21 @@ export function getVerificationKey(document: Document): string {
 
 /**
  * Fetches the x-web signer and reads its key byte indices in source order.
- * @param keyLength Length of the verification key the indices address
  * @throws {ClientTransactionInitializationError} If the module cannot be resolved or fetched.
- * @throws {KeyByteIndicesExtractionError} If no module holds a valid set of indices.
+ * @throws {KeyByteIndicesExtractionError} If the signer does not hold four indices.
  */
 export async function fetchKeyByteIndices(
   document: Document,
-  keyLength: number,
 ): Promise<KeyByteIndices> {
-  return await fetchXWebKeyByteIndices(getXWebEntryUrl(document), keyLength);
+  const source = await fetchXWebSignerSource(getXWebEntryUrl(document));
+  const indices = Array.from(source.matchAll(KEY_BYTE_INDEX_REGEX), (match) =>
+    Number(match[1]),
+  );
+  if (indices.length !== KEY_BYTE_INDEX_COUNT) {
+    throw new KeyByteIndicesExtractionError();
+  }
+  const [rowIndex, ...keyBytesIndices] = indices;
+  return { rowIndex, keyBytesIndices };
 }
 
 /**

@@ -23,17 +23,20 @@ test("getVerificationKey reads the x-web verification meta tag", async () => {
 
 test("fetchKeyByteIndices separates the row index from frame time indices", async () => {
   await mockXWebFetch();
-  expect(await fetchKeyByteIndices(await loadXWebPage(), 48)).toEqual({
+  expect(await fetchKeyByteIndices(await loadXWebPage())).toEqual({
     rowIndex: 8,
     keyBytesIndices: [41, 27, 6],
   });
 });
 
-test("fetchKeyByteIndices throws when no module holds the indices", async () => {
-  await mockXWebFetch({ [X_WEB_SIGNER_URL]: "nothing here" });
-  await expect(
-    fetchKeyByteIndices(await loadXWebPage(), 48),
-  ).rejects.toBeInstanceOf(KeyByteIndicesExtractionError);
+test("fetchKeyByteIndices throws unless the signer holds four indices", async () => {
+  for (const source of ["nothing here", "(e[8],16)(e[41],16)(e[27],16)"]) {
+    await mockXWebFetch({ [X_WEB_SIGNER_URL]: source });
+    await expect(
+      fetchKeyByteIndices(await loadXWebPage()),
+    ).rejects.toBeInstanceOf(KeyByteIndicesExtractionError);
+    mock.restore();
+  }
 });
 
 test("getAnimationFrameRows returns no rows without animation frames", () => {

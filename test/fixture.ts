@@ -18,11 +18,6 @@ export const X_WEB_STARTUP_URL =
   "https://abs.twimg.com/x-web/x-web/assets/startup-dynamic-cb751966142e2.js";
 export const X_WEB_SIGNER_URL =
   "https://abs.twimg.com/x-web/x-web/assets/cbb5f2c2c15bf.js";
-/** Modules the startup excerpt also imports near the header middleware */
-export const X_WEB_NEIGHBOR_URLS = [
-  "https://abs.twimg.com/x-web/x-web/assets/c6caf6ffca101.js",
-  "https://abs.twimg.com/x-web/x-web/assets/c75cdd1887691.js",
-];
 /** Signer indices matching the IDs recorded from the browser */
 export const X_WEB_SIGNER_SOURCE = "(t[8],16)(t[41],16)(t[27],16)(t[6],16)";
 
@@ -41,7 +36,6 @@ export async function mockXWebFetch(
     [X_WEB_ENTRY_URL]: await readFixture("x-web-entry.js"),
     [X_WEB_STARTUP_URL]: await readFixture("x-web-startup-dynamic.js"),
     [X_WEB_SIGNER_URL]: X_WEB_SIGNER_SOURCE,
-    ...Object.fromEntries(X_WEB_NEIGHBOR_URLS.map((url) => [url, "export{};"])),
     ...overrides,
   };
   return spyOn(globalThis, "fetch").mockImplementation((async (

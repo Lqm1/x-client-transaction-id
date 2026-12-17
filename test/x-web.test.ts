@@ -1,22 +1,15 @@
 import { afterEach, expect, mock, spyOn, test } from "bun:test";
-import { KeyByteIndicesExtractionError } from "../src/errors.ts";
 import { fetchKeyByteIndices } from "../src/home-page.ts";
 import { ClientTransaction } from "../src/transaction.ts";
-import { findSignerCandidates, parseKeyByteIndices } from "../src/x-web.ts";
 import {
   createDocument,
   loadXWebPage,
   mockXWebFetch,
   readFixture,
   X_WEB_ENTRY_URL,
-  X_WEB_NEIGHBOR_URLS,
-  X_WEB_SIGNER_SOURCE,
   X_WEB_SIGNER_URL,
   X_WEB_STARTUP_URL,
 } from "./fixture.ts";
-
-const KEY_LENGTH = 48;
-const HEADER_MIDDLEWARE = 'headers.set("x-client-transaction-id",id);';
 
 function entryDocument(): Document {
   return createDocument(
@@ -30,15 +23,15 @@ test("x-web resolves the signer of the captured bundles from the injected entry"
   const fetchSpy = await mockXWebFetch({
     [X_WEB_SIGNER_URL]: await readFixture("x-web-signer.js"),
   });
-  expect(await fetchKeyByteIndices(entryDocument(), KEY_LENGTH)).toEqual({
+  expect(await fetchKeyByteIndices(entryDocument())).toEqual({
     rowIndex: 34,
     keyBytesIndices: [7, 30, 23],
   });
-  const urls = fetchSpy.mock.calls.map(([url]) => url);
-  expect(urls.slice(0, 2)).toEqual([X_WEB_ENTRY_URL, X_WEB_STARTUP_URL]);
-  expect(urls.slice(2).sort()).toEqual(
-    [X_WEB_SIGNER_URL, ...X_WEB_NEIGHBOR_URLS].sort(),
-  );
+  expect(fetchSpy.mock.calls.map(([url]) => url)).toEqual([
+    X_WEB_ENTRY_URL,
+    X_WEB_STARTUP_URL,
+    X_WEB_SIGNER_URL,
+  ]);
 });
 
 test("x-web reproduces the public browser signer including the SVG container", async () => {
@@ -73,100 +66,50 @@ test("x-web reproduces the public browser signer including the SVG container", a
   }
 });
 
-test("findSignerCandidates ignores how the lazy load is written", () => {
-  const shapes = [
-    "import(`./signer.js`).then(e=>e.default())",
-    'async()=>(await import("./signer.js")).default()',
-    "import( './signer.js' ).then(function(m){return m.default()})",
+test("x-web picks the factory nearest to the header name", async () => {
+  const factory = (name: string) =>
+    `import("./${name}.js").then(e=>e.default());`;
+  const fetchSpy = await mockXWebFetch({
+    [X_WEB_STARTUP_URL]: [
+      factory("far"),
+      " ".repeat(500),
+      factory("cbb5f2c2c15bf"),
+      'headers.set("x-client-transaction-id",id);',
+      " ".repeat(200),
+      factory("after"),
+    ].join(""),
+  });
+  await fetchKeyByteIndices(entryDocument());
+  expect(fetchSpy.mock.calls.at(-1)?.[0]).toBe(X_WEB_SIGNER_URL);
+});
+
+test("x-web fails explicitly when the startup module changes", async () => {
+  const sources = [
+    'import("./signer.js").then(e=>e.default())',
+    'headers.set("x-client-transaction-id",id)',
   ];
-  for (const shape of shapes) {
-    expect(
-      findSignerCandidates(
-        `function load(){return ${shape}}${HEADER_MIDDLEWARE}`,
-      ),
-    ).toEqual(["./signer.js"]);
+  for (const source of sources) {
+    await mockXWebFetch({ [X_WEB_STARTUP_URL]: source });
+    await expect(fetchKeyByteIndices(entryDocument())).rejects.toMatchObject({
+      code: "X_WEB_MODULE_RESOLUTION_ERROR",
+    });
+    mock.restore();
   }
 });
 
-test("findSignerCandidates orders nearby imports and drops distant ones", () => {
-  const startup = [
-    'import("./far.js");',
-    " ".repeat(5000),
-    'import("./near.js");',
-    " ".repeat(100),
-    'import("./nearest.js");',
-    HEADER_MIDDLEWARE,
-    " ".repeat(50),
-    'import("./nearest.js");import("./after.js");',
-  ].join("");
-  expect(findSignerCandidates(startup)).toEqual([
-    "./nearest.js",
-    "./after.js",
-    "./near.js",
-  ]);
-});
-
-test("findSignerCandidates fails without the header middleware or a nearby import", () => {
-  for (const startup of ['import("./signer.js")', HEADER_MIDDLEWARE]) {
-    expect(() => findSignerCandidates(startup)).toThrow(
-      expect.objectContaining({ code: "X_WEB_MODULE_RESOLUTION_ERROR" }),
-    );
-  }
-});
-
-test("parseKeyByteIndices accepts only four indices inside the key", () => {
-  expect(
-    parseKeyByteIndices(
-      "f($a[8], 16),g(bc[41],16)*h(e[27],16)*i(e[6] ,16 )",
-      48,
-    ),
-  ).toEqual({ rowIndex: 8, keyBytesIndices: [41, 27, 6] });
-  expect(parseKeyByteIndices("(e[8],16)(e[41],16)(e[27],16)", 48)).toBeNull();
-  expect(parseKeyByteIndices(`${X_WEB_SIGNER_SOURCE}(e[1],16)`, 48)).toBeNull();
-  expect(parseKeyByteIndices(X_WEB_SIGNER_SOURCE, 41)).toBeNull();
-});
-
-test("x-web refuses to choose between two modules that hold indices", async () => {
-  await mockXWebFetch({
-    [X_WEB_NEIGHBOR_URLS[0]]: "(e[1],16)(e[2],16)(e[3],16)(e[4],16)",
-  });
-  const error = await fetchKeyByteIndices(entryDocument(), KEY_LENGTH).catch(
-    (e: unknown) => e,
-  );
-  expect(error).toBeInstanceOf(KeyByteIndicesExtractionError);
-  expect((error as Error).message).toContain("2 of the 3 modules");
-});
-
-test("x-web ignores a failing module that is not the signer", async () => {
-  await mockXWebFetch({
-    [X_WEB_NEIGHBOR_URLS[0]]: () => new Response("gone", { status: 404 }),
-  });
-  expect(await fetchKeyByteIndices(entryDocument(), KEY_LENGTH)).toEqual({
-    rowIndex: 8,
-    keyBytesIndices: [41, 27, 6],
-  });
-});
-
-test("x-web reports the HTTP failure when the signer cannot be fetched", async () => {
+test("x-web reports bundle HTTP failures", async () => {
   await mockXWebFetch({
     [X_WEB_SIGNER_URL]: () => new Response("unavailable", { status: 503 }),
   });
-  await expect(
-    fetchKeyByteIndices(entryDocument(), KEY_LENGTH),
-  ).rejects.toMatchObject({ code: "X_WEB_MODULE_FETCH_ERROR" });
-});
-
-test("x-web fails explicitly when the entry no longer imports the startup module", async () => {
-  await mockXWebFetch({ [X_WEB_ENTRY_URL]: "changed" });
-  await expect(
-    fetchKeyByteIndices(entryDocument(), KEY_LENGTH),
-  ).rejects.toMatchObject({ code: "X_WEB_MODULE_RESOLUTION_ERROR" });
+  await expect(fetchKeyByteIndices(entryDocument())).rejects.toMatchObject({
+    code: "X_WEB_MODULE_FETCH_ERROR",
+  });
 });
 
 test("x-web rejects documents without its entry before any network request", async () => {
   const fetchSpy = spyOn(globalThis, "fetch");
   await expect(
-    fetchKeyByteIndices(createDocument("<html></html>"), KEY_LENGTH),
+    fetchKeyByteIndices(createDocument("<html></html>")),
   ).rejects.toMatchObject({
     code: "X_WEB_MODULE_RESOLUTION_ERROR",
   });
