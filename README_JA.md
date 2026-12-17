@@ -4,6 +4,7 @@ X（旧Twitter）APIリクエスト用のクライアントトランザクショ
 
 [![jsr](https://jsr.io/badges/@lami/x-client-transaction-id)](https://jsr.io/@lami/x-client-transaction-id)
 [![npm](https://img.shields.io/npm/v/x-client-transaction-id)](https://www.npmjs.com/package/x-client-transaction-id)
+[![Live](https://github.com/Lqm1/x-client-transaction-id/actions/workflows/live.yml/badge.svg)](https://github.com/Lqm1/x-client-transaction-id/actions/workflows/live.yml)
 [![License: MIT](https://img.shields.io/badge/License-MIT-yellow.svg)](https://opensource.org/licenses/MIT)
 
 [English](README.md) | [日本語](README_JA.md) | [中文](README_CN.md)
