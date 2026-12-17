@@ -1,21 +1,17 @@
 /**
- * Reading the inputs of the transaction ID from X's responsive web app
- * document and from the ondemand.s chunk its webpack runtime loads.
+ * Reading transaction inputs from X's x-web document and signer module.
  */
 import type { KeyByteIndices } from "./animation.ts";
 import {
   KeyByteIndicesExtractionError,
-  OnDemandFileFetchError,
-  OnDemandFileUrlResolutionError,
   SiteVerificationKeyNotFoundError,
 } from "./errors.ts";
+import { fetchXWebSignerSource, getXWebEntryUrl } from "./x-web.ts";
 
-const ON_DEMAND_CHUNK_NAME = "ondemand.s";
-// Matches the webpack runtime's chunk URL builder: captures the chunk id
-// mapped to "ondemand.s", then the file hash mapped to that same id
-const ON_DEMAND_FILE_HASH_REGEX =
-  /(\d+):\s*["']ondemand\.s["'][\s\S]*?\}\)\[e\]\s*\|\|\s*e\)\s*\+\s*["']\.["']\s*\+\s*\(\{[\s\S]*?\b\1:\s*["']([a-zA-Z0-9_-]+)["']/;
-const KEY_BYTE_INDEX_REGEX = /\(\w\[(\d{1,2})\],\s*16\)/g;
+// Each index appears as a `byte % 16` operand, such as `(e[34],16)`
+const KEY_BYTE_INDEX_REGEX = /\([\w$]+\[(\d{1,2})\],\s*16\)/g;
+/** One index selects the frame row and three set the frame time */
+const KEY_BYTE_INDEX_COUNT = 4;
 
 /**
  * Reads the base64 verification key from the twitter-site-verification
@@ -33,46 +29,18 @@ export function getVerificationKey(document: Document): string {
 }
 
 /**
- * Resolves the URL of the ondemand.s chunk from the webpack runtime,
- * looking at inline scripts first and the whole document last.
- * @throws {OnDemandFileUrlResolutionError} If no runtime maps the chunk.
- */
-export function getOnDemandFileUrl(document: Document): string {
-  const runtimeSources = Array.from(
-    document.querySelectorAll("script"),
-    (script) => script.textContent ?? "",
-  ).filter((source) => source.includes(ON_DEMAND_CHUNK_NAME));
-  runtimeSources.push(document.documentElement.outerHTML);
-
-  for (const source of runtimeSources) {
-    const hash = ON_DEMAND_FILE_HASH_REGEX.exec(source)?.[2];
-    if (hash) {
-      return `https://abs.twimg.com/responsive-web/client-web/${ON_DEMAND_CHUNK_NAME}.${hash}a.js`;
-    }
-  }
-  throw new OnDemandFileUrlResolutionError();
-}
-
-/**
- * Fetches the ondemand.s chunk and extracts the key byte indices from its
- * `(x[i], 16)` expressions, in order of appearance.
- * @throws {OnDemandFileFetchError} If the chunk cannot be fetched.
- * @throws {KeyByteIndicesExtractionError} If the chunk has no indices.
+ * Fetches the x-web signer and reads its key byte indices in source order.
+ * @throws {ClientTransactionInitializationError} If the module cannot be resolved or fetched.
+ * @throws {KeyByteIndicesExtractionError} If the signer does not hold four indices.
  */
 export async function fetchKeyByteIndices(
   document: Document,
 ): Promise<KeyByteIndices> {
-  const url = getOnDemandFileUrl(document);
-  const response = await fetch(url);
-  if (!response.ok) {
-    throw new OnDemandFileFetchError(url, response.status, response.statusText);
-  }
-
-  const source = await response.text();
+  const source = await fetchXWebSignerSource(getXWebEntryUrl(document));
   const indices = Array.from(source.matchAll(KEY_BYTE_INDEX_REGEX), (match) =>
     Number(match[1]),
   );
-  if (indices.length === 0) {
+  if (indices.length !== KEY_BYTE_INDEX_COUNT) {
     throw new KeyByteIndicesExtractionError();
   }
   const [rowIndex, ...keyBytesIndices] = indices;
@@ -89,7 +57,7 @@ export function getAnimationFrameRows(
   document: Document,
   keyBytes: number[],
 ): number[][] {
-  const frames = document.querySelectorAll("[id^='loading-x-anim']");
+  const frames = document.querySelectorAll("svg[id^='loading-x-anim-']");
   const path =
     frames[keyBytes[5] % 4]?.children[0]?.children[1]?.getAttribute("d");
   if (!path) {

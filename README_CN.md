@@ -55,7 +55,7 @@ import { ClientTransaction } from "jsr:@lami/x-client-transaction-id";
 ```ts
 import { ClientTransaction, fetchXDocument } from "x-client-transaction-id";
 
-// 获取 X 响应式 Web 应用的 HTML 文档（使用实用函数）
+// 获取 X x-web 应用的 HTML 文档（使用实用函数）
 const document = await fetchXDocument();
 
 // 创建并初始化ClientTransaction实例
@@ -89,8 +89,8 @@ const apiResponse = await fetch(
 ```ts
 import { ClientTransaction } from "x-client-transaction-id";
 
-// 获取 X 响应式 Web 应用的 HTML 文档
-const response = await fetch("https://x.com/i/jf/");
+// 获取 X x-web 应用的 HTML 文档
+const response = await fetch("https://x.com/");
 const html = await response.text();
 const parser = new DOMParser();
 const document = parser.parseFromString(html, "text/html");
@@ -109,8 +109,7 @@ const transactionId = await transaction.generateTransactionId(
 ## 主要功能
 
 - `ClientTransaction`：用于生成X API请求交易ID的主类
-- `fetchXDocument`：从 X 响应式 Web 应用检索 DOM 文档的实用函数
-- `handleXMigration` *（已弃用）*：`fetchXDocument` 的别名，仅为向后兼容而保留
+- `fetchXDocument`：从 X x-web 应用检索 DOM 文档的实用函数
 - `Cubic`：用于动画键生成的三次插值计算类
 - `interpolate`/`interpolateNum`：值插值的实用函数
 - `convertRotationToMatrix`：将旋转值转换为矩阵的函数
@@ -128,13 +127,13 @@ const transactionId = await transaction.generateTransactionId(
 constructor(homePageDocument: Document)
 ```
 
-- `homePageDocument`：X 响应式 Web 应用的 DOM 文档
+- `homePageDocument`：X x-web 应用的 DOM 文档
 
 #### 方法
 
 - `async initialize()`：初始化实例（必须在构造函数之后调用）
 - `static async create(homePageDocument: Document): Promise<ClientTransaction>`：创建已初始化实例的静态工厂方法
-- `async generateTransactionId(method: string, path: string, ...): Promise<string>`：为指定的HTTP方法和API路径生成交易ID
+- `async generateTransactionId(method: string, path: string, key?: string, animationKey?: string, timeNow?: number): Promise<string>`：为指定的HTTP方法和API路径生成交易ID
 
 ### `fetchXDocument`
 
@@ -142,10 +141,7 @@ constructor(homePageDocument: Document)
 async function fetchXDocument(): Promise<Document>;
 ```
 
-检索 X 响应式 Web 应用并返回 DOM 解析的 Document 对象。这使得获取 ClientTransaction 初始化所需的文档变得容易。
-
-> [!NOTE]
-> `handleXMigration` 是 `fetchXDocument` 的已弃用别名，仅为向后兼容而保留。请在新代码中使用 `fetchXDocument`。
+检索 X x-web 应用并返回 DOM 解析的 Document 对象。这使得获取 ClientTransaction 初始化所需的文档变得容易。
 
 ## 开发
 

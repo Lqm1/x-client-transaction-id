@@ -57,7 +57,7 @@ This library has been tested and confirmed to work with the following runtimes:
 ```ts
 import { ClientTransaction, fetchXDocument } from "x-client-transaction-id";
 
-// Get the X responsive web app document (using utility function)
+// Get the X x-web app document (using utility function)
 const document = await fetchXDocument();
 
 // Create and initialize ClientTransaction instance
@@ -91,8 +91,8 @@ const apiResponse = await fetch(
 ```ts
 import { ClientTransaction } from "x-client-transaction-id";
 
-// Get the X responsive web app document
-const response = await fetch("https://x.com/i/jf/");
+// Get the X x-web app document
+const response = await fetch("https://x.com/");
 const html = await response.text();
 const parser = new DOMParser();
 const document = parser.parseFromString(html, "text/html");
@@ -113,9 +113,7 @@ const transactionId = await transaction.generateTransactionId(
 - `ClientTransaction`: Main class for generating transaction IDs for X API
   requests
 - `fetchXDocument`: Utility function to retrieve the DOM document from the X
-  responsive web app
-- `handleXMigration` *(deprecated)*: Alias for `fetchXDocument`, retained for
-  backward compatibility
+  x-web app
 - `Cubic`: Class for cubic interpolation calculations used in animation key
   generation
 - `interpolate`/`interpolateNum`: Utility functions for value interpolation
@@ -135,7 +133,7 @@ Main class for handling X client transactions.
 constructor(homePageDocument: Document)
 ```
 
-- `homePageDocument`: The DOM document from the X responsive web app
+- `homePageDocument`: The DOM document from the X x-web app
 
 #### Methods
 
@@ -143,7 +141,7 @@ constructor(homePageDocument: Document)
   constructor)
 - `static async create(homePageDocument: Document): Promise<ClientTransaction>`:
   Static factory method that creates an initialized instance
-- `async generateTransactionId(method: string, path: string, ...): Promise<string>`:
+- `async generateTransactionId(method: string, path: string, key?: string, animationKey?: string, timeNow?: number): Promise<string>`:
   Generate a transaction ID for the specified HTTP method and API path
 
 ### `fetchXDocument`
@@ -152,13 +150,9 @@ constructor(homePageDocument: Document)
 async function fetchXDocument(): Promise<Document>;
 ```
 
-Retrieves the X responsive web app and returns a DOM-parsed Document object.
+Retrieves the X x-web app and returns a DOM-parsed Document object.
 This makes it easy to get the document needed for ClientTransaction
 initialization.
-
-> [!NOTE]
-> `handleXMigration` is a deprecated alias for `fetchXDocument` and is retained
-> only for backward compatibility. Prefer `fetchXDocument` in new code.
 
 ## Development
 
